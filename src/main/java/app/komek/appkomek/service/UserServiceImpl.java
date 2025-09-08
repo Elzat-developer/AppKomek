@@ -1,6 +1,8 @@
 package app.komek.appkomek.service;
 
+import app.komek.appkomek.config.HalykEpayClient;
 import app.komek.appkomek.model.dto.*;
+import app.komek.appkomek.model.entity.Drug;
 import app.komek.appkomek.model.entity.Order;
 import app.komek.appkomek.model.entity.Pharmacy;
 import app.komek.appkomek.model.entity.User;
@@ -13,9 +15,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -24,11 +29,13 @@ public class UserServiceImpl implements UserService {
     private final UserRepo userRepo;
     private final OrderRepo orderRepo;
     private final PharmacyRepo pharmacyRepo;
+    private final HalykEpayClient halykEpayClient;
     @Bean
     public UserDetailsService userDetailsService(){
         return username -> userRepo.findByEmail(username).
                 orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
+    @Transactional
     @Override
     public void createOrder(int userId, CreateOrderDto orderDtos) {
         Order order = new Order();
@@ -36,16 +43,47 @@ public class UserServiceImpl implements UserService {
         order.setCount(orderDtos.count());
         order.setCreateOrder(LocalDateTime.now());
         order.setOrderStatus(OrderStatus.CREATE);
-        order.setQrCode(generateQrCode(order.getId()));
-        Pharmacy pharmacy = pharmacyRepo.findByPharmacyName(orderDtos.pharmacyName())
-                .orElseThrow(() -> new RuntimeException("Pharmacy not found"));
-        order.setPharmacy(pharmacy);
 
         User user = userRepo.findById(userId);
         order.setUser(user);
 
+        Pharmacy pharmacy = pharmacyRepo.findByPharmacyName(orderDtos.pharmacyName())
+                .orElseThrow(() -> new RuntimeException("Pharmacy not found"));
+        order.setPharmacy(pharmacy);
+
+        // Проверяем наличие лекарства
+        Drug drug = pharmacy.getWarehouse().getDrugs().stream()
+                .filter(d -> d.getName().equals(orderDtos.drugName()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Лекарство не найдено в аптеке"));
+
+        if (drug.getCount() < orderDtos.count()) {
+            throw new RuntimeException("Недостаточно лекарства на складе");
+        }
+
+        // Сохраняем, чтобы получить ID
+        order = orderRepo.save(order);
+
+        // Генерим QR (для информации клиента)
+        order.setQrCode(generateQrCode(order.getId()));
+
+        // Генерим access_token (для фронта)
+        String accessToken = halykEpayClient.getAccessToken();
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("orderId", order.getId());
+        response.put("drugName", order.getDrugName());
+        response.put("amount", order.getPharmacy()
+                .getWarehouse()
+                .getDrugs().stream()
+                .filter(d -> d.getName().equals(orderDtos.drugName()))
+                .findFirst().get().getAmount());
+        response.put("terminalId", order.getPharmacy().getTerminalId());
+        response.put("accessToken", accessToken);
+
         orderRepo.save(order);
     }
+
 
     private String generateQrCode(int orderId) {
         return "ORDER-" + orderId + "-" + UUID.randomUUID();
@@ -97,6 +135,17 @@ public class UserServiceImpl implements UserService {
         Order order = orderRepo.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
         orderRepo.delete(order);
+    }
+    @Transactional
+    @Override
+    public void epayCallback(ParamsDto paramsDto) {
+        Order order = orderRepo.findById(Integer.parseInt(paramsDto.invoiceId()));
+        if ("success".equals(paramsDto.reason())) {
+            order.setOrderStatus(OrderStatus.PAID);
+        } else {
+            order.setOrderStatus(OrderStatus.FAILED);
+        }
+        orderRepo.save(order);
     }
 
     private ProfileDto toDtoUser(User user) {

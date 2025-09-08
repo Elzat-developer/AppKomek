@@ -25,9 +25,9 @@ public class PharmacyController {
     public ResponseEntity<List<OrderDtos>> getOrdersByPharmacy(@PathVariable Integer pharmacyId) {
         return ResponseEntity.ok(pharmacyService.getOrdersByPharmacy(pharmacyId));
     }
-    @PostMapping("/add_drug_warehouse")
-    public ResponseEntity<String> addDrugWarehouse(@RequestBody WarehouseDto warehouseDto){
-        pharmacyService.addDrugWarehouse(warehouseDto);
+    @PostMapping("/{pharmacyId}/add_drug_warehouse")
+    public ResponseEntity<String> addDrugWarehouse(@PathVariable Integer pharmacyId,@RequestBody WarehouseDto warehouseDto){
+        pharmacyService.addDrugWarehouse(pharmacyId,warehouseDto);
         return new ResponseEntity<>("Drug add Warehouse successfully!", HttpStatus.CREATED);
     }
     @PostMapping("/{orderId}/order_fulfillment")

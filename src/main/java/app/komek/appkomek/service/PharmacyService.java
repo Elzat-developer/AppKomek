@@ -13,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -24,10 +26,19 @@ public class PharmacyService {
     private final EmailKafkaProducer mailSenderService;
     private final UserRepo userRepo;
 
-    public void addDrugWarehouse(WarehouseDto warehouseDto) {
-        Warehouse warehouse = new Warehouse();
-        warehouse.setDrugName(warehouseDto.drugName());
-        warehouse.setCount(warehouseDto.count());
+    public void addDrugWarehouse(Integer pharmacyID,WarehouseDto warehouseDto) {
+        Optional<Pharmacy> pharmacy = pharmacyRepo.findById(pharmacyID);
+        Warehouse warehouse = pharmacy.get().getWarehouse();
+        List<Drug> drugs = new ArrayList<>();
+        Drug drug = new Drug();
+        drug.setName(warehouseDto.drugName());
+        drug.setCount(warehouseDto.count());
+        drug.setAmount(warehouseDto.amount());
+        drug.setDescription(warehouseDto.description());
+        drug.setPhotoURL(warehouseDto.photoURL());
+        drug.setWarehouse(warehouse);
+        drugs.add(drug);
+        warehouse.setDrugs(drugs);
         warehouse.setCreateData(LocalDateTime.now());
         warehouseRepo.save(warehouse);
     }

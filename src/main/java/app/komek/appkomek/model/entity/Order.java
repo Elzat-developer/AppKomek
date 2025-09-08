@@ -28,6 +28,8 @@ public class Order {
     private LocalDateTime UpdatedAt;
     @Column(name = "qr_code")
     private String qrCode;
+    @Column(name = "payment_token", length = 255, nullable = false)
+    private String paymentToken;
     @ManyToMany
     @JoinTable(name = "drugs_orders", joinColumns = @JoinColumn(name = "orders_id"),
             inverseJoinColumns = @JoinColumn(name = "drugs_id"))

@@ -21,4 +21,6 @@ public interface UserService {
     void editOrder(Integer orderId, EditOrderDto editOrder);
 
     void deleteOrder(Integer orderId);
+
+    void epayCallback(ParamsDto paramsDto);
 }

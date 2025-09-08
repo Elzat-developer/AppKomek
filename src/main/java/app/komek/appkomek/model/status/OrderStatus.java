@@ -4,5 +4,7 @@ public enum OrderStatus {
         CREATE,
         IN_PROGRESS,
         READY,
-        DONE
+        DONE,
+        PAID,
+        FAILED
 }

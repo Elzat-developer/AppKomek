@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/user")
@@ -32,10 +33,20 @@ public class UserController {
         return ResponseEntity.ok(userService.getPharmacy(pharmacyID));
     }
     @PostMapping("/{userId}/create_order")
-    public ResponseEntity<String> createOrder(@PathVariable Integer userId,@RequestBody CreateOrderDto orderDtos){
+    public ResponseEntity<String> createOrder(
+            @PathVariable Integer userId,
+            @RequestBody CreateOrderDto orderDtos){
+
         userService.createOrder(userId,orderDtos);
+
         return new ResponseEntity<>("Order successfully created!", HttpStatus.CREATED);
     }
+    @PostMapping("/callback")
+    public ResponseEntity<Map<String, String>> ePayCallback(@RequestBody ParamsDto paramsDto) {
+        userService.epayCallback(paramsDto);
+        return ResponseEntity.ok(Map.of("status", "OK"));
+    }
+
     @PutMapping("/edit_order/{orderId}")
     public ResponseEntity<String> editOrder(@PathVariable Integer orderId,@RequestBody EditOrderDto editOrder){
         userService.editOrder(orderId,editOrder);

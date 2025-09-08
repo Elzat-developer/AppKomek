@@ -22,6 +22,8 @@ public class Pharmacy {
     private String location;
     @Column(name = "photo_url")
     private String photoURL;
+    @Column(name = "terminal_id")
+    private String terminalId; // ID терминала в Halyk ePay
     @OneToOne
     @JoinColumn(name = "warehouse_id")
     private Warehouse warehouse;

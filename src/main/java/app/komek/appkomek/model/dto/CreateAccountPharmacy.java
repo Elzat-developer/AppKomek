@@ -13,6 +13,7 @@ public record CreateAccountPharmacy(
     String pharmacyLocation,
     String pharmacyPhone,
     String pharmacyDescription,
-    String pharmacyPhotoUrl
+    String pharmacyPhotoUrl,
+    String terminalId
 ) {
 }

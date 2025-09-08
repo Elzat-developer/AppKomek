@@ -14,7 +14,10 @@ public class Drug {
     private int id;
     private String name;
     private String description;
+    @Column(name = "photo_url")
     private String photoURL;
+    private int amount;
+    private int count;
     @ManyToOne
     @JoinColumn(name = "warehouses_id",referencedColumnName = "id")
     private Warehouse warehouse;

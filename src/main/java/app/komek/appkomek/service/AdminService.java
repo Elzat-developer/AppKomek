@@ -4,10 +4,12 @@ import app.komek.appkomek.model.dto.*;
 import app.komek.appkomek.model.entity.Drug;
 import app.komek.appkomek.model.entity.Pharmacy;
 import app.komek.appkomek.model.entity.User;
+import app.komek.appkomek.model.entity.Warehouse;
 import app.komek.appkomek.model.role.Authorities;
 import app.komek.appkomek.repository.DrugRepo;
 import app.komek.appkomek.repository.PharmacyRepo;
 import app.komek.appkomek.repository.UserRepo;
+import app.komek.appkomek.repository.WarehouseRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ public class AdminService {
     private final PasswordEncoder passwordEncoder;
     private final UserRepo userRepo;
     private final DrugRepo drugRepo;
+    private final WarehouseRepo warehouseRepo;
     public void createAccountPharmacy(CreateAccountPharmacy createAccountPharmacy) {
         User user = new User();
         user.setName(createAccountPharmacy.firstName());
@@ -42,6 +45,10 @@ public class AdminService {
                     p.setPhone(createAccountPharmacy.pharmacyPhone());
                     p.setDescription(createAccountPharmacy.pharmacyDescription());
                     p.setPhotoURL(createAccountPharmacy.pharmacyPhotoUrl());
+                    p.setTerminalId(createAccountPharmacy.terminalId());
+                    Warehouse w = new Warehouse();
+                    warehouseRepo.save(w);
+                    p.setWarehouse(w);
                     return pharmacyRepo.save(p);
                 });
 
